@@ -44,7 +44,7 @@ MIDDLEWARE = [
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]
 
-ROOT_URLCONF = 'RideRanker.viewer.urls'
+ROOT_URLCONF = 'urls'
 
 TEMPLATES = [
     {
@@ -62,7 +62,7 @@ TEMPLATES = [
     },
 ]
 
-WSGI_APPLICATION = 'RideRanker.viewer.wsgi.application'
+WSGI_APPLICATION = 'wsgi.application'
 # Add these at the top of your settings.py
 import os
 from pathlib import Path
@@ -103,7 +103,7 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 SESSION_ENGINE = 'django.contrib.sessions.backends.db'
 
 AUTHENTICATION_BACKENDS = [
-    'RideRanker.viewer.authentication.LegacyAccountBackend',
+    'viewer.authentication.LegacyAccountBackend',
     'django.contrib.auth.backends.ModelBackend',
 ]
 STORAGES = {
