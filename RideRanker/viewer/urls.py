@@ -2,12 +2,10 @@ from django.urls import path
 from . import views
 
 urlpatterns = [
-    path("", views.tcmengineering, name="tcmengineering"),  # home
     path("about/", views.about, name="about"),
     path("contact/", views.contact, name="contact"),
-    path('', views.tcmengineering, name='index'),
-    path('tcmengineering/', views.tcmengineering, name='tcmengineering'),
-    path('displayproject/<str:project_id>/',views.displayproject, name='displayproject'),
+    path('', views.rideranking, name='index'),
+    path('rideranking/', views.rideranking, name='rideranking'),
     path("rideranking/",views.rideranking, name="rideranking"),
     path(
         "api/database-search/",
