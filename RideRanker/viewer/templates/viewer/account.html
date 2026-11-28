@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>{{ account_user.username }} | Tom Maud</title>
+{% include "viewer/partials/site_head.html" %}
+<style>
+.ranks{list-style:none;margin:0;padding:0}
+.ranks li{display:grid;grid-template-columns:3px 1fr auto;gap:16px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+.ranks li::before{content:"";grid-column:1;align-self:stretch;background:var(--blue);border-radius:2px}
+.ranks li:nth-child(even)::before{background:var(--green)}
+.ranks .rank{font:700 1.1rem/1.2 "Bricolage Grotesque",sans-serif;color:var(--green);white-space:nowrap}
+.ranks .sub{display:block;color:var(--muted);font-size:.9rem;margin-top:2px}
+.section-title{font-size:1.4rem;margin:36px 0 12px}
+.info{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:0}
+.info div{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:14px 16px}
+.info dt{color:var(--muted);font-size:.85rem;margin:0 0 4px}
+.info dd{margin:0;font:700 1.15rem/1.3 "Bricolage Grotesque",sans-serif}
+.bio-form{display:flex;flex-direction:column;align-items:flex-start;gap:12px}
+.bio-form textarea{width:100%;resize:vertical}
+.bio p{margin:0 0 10px;max-width:42em}
+.rank-columns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 40px}
+@media (max-width:720px){.rank-columns{grid-template-columns:1fr}}
+.actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:32px}
+.actions form{margin:0}
+</style>
+</head>
+<body>
+{% include "viewer/partials/site_nav.html" with active="account" %}
+<main class="wrap pp">
+  <h1>{{ account_user.username }}</h1>
+
+  <h2 class="section-title">Account info</h2>
+  <dl class="info">
+    <div>
+      <dt>Member since</dt>
+      <dd>{{ account_user.date_joined|date:"j M Y" }}</dd>
+    </div>
+    <div>
+      <dt>Coasters ranked</dt>
+      <dd>{{ coaster_count }}</dd>
+    </div>
+    <div>
+      <dt>Dark rides ranked</dt>
+      <dd>{{ dark_ride_count }}</dd>
+    </div>
+    <div>
+      <dt>Parks Visited</dt>
+      <dd>{{ visited_park_count }}</dd>
+    </div>
+  </dl>
+
+  {% if is_own_account or bio %}
+    <h2 class="section-title">Bio</h2>
+    {% if is_own_account %}
+      <form method="POST" class="bio-form">
+        {% csrf_token %}
+        <textarea name="bio" rows="4" maxlength="500" placeholder="Tell people a bit about yourself…" aria-label="Bio">{{ bio }}</textarea>
+        <button type="submit" class="btn">Save bio</button>
+      </form>
+    {% else %}
+      <div class="bio">{{ bio|linebreaks }}</div>
+    {% endif %}
+  {% endif %}
+
+  <div class="rank-columns">
+  <section>
+  <h2 class="section-title">Top 5 coasters</h2>
+  {% if top_coasters %}
+    <ol class="ranks">
+      {% for ride in top_coasters %}
+        <li>
+          <span>
+            {{ ride.name }}
+            {% if ride.park %}<span class="sub">{{ ride.park }}</span>{% endif %}
+          </span>
+          <span class="rank">#{{ forloop.counter }}</span>
+        </li>
+      {% endfor %}
+    </ol>
+  {% else %}
+    <p class="empty">No coasters ranked yet.</p>
+  {% endif %}
+
+  </section>
+
+  <section>
+  <h2 class="section-title">Top 5 dark rides</h2>
+  {% if top_dark_rides %}
+    <ol class="ranks">
+      {% for ride in top_dark_rides %}
+        <li>
+          <span>
+            {{ ride.name }}
+            {% if ride.park %}<span class="sub">{{ ride.park }}</span>{% endif %}
+          </span>
+          <span class="rank">#{{ forloop.counter }}</span>
+        </li>
+      {% endfor %}
+    </ol>
+  {% else %}
+    <p class="empty">No dark rides ranked yet.</p>
+  {% endif %}
+  </section>
+  </div>
+
+  <div class="actions">
+    <a href="{% url 'index' %}" class="btn">Return to site</a>
+    {% if is_own_account %}
+      <form method="POST" action="{% url 'logout' %}">
+        {% csrf_token %}
+        <button type="submit" class="btn danger">Log out</button>
+      </form>
+    {% endif %}
+  </div>
+</main>
+{% include "viewer/partials/site_footer.html" %}
+</body>
+</html>

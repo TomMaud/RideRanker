@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Viewer | Tom Maud</title>
+{% include "viewer/partials/site_head.html" %}
+</head>
+<body>
+{% include "viewer/partials/site_nav.html" with active="home" %}
+<main>
+<div class="hero"><div class="wrap">
+<svg viewBox="0 0 520 360" aria-hidden="true">
+<path class="trace b" d="M10 60 H160 L210 110 H340 L380 70 H510"/>
+<path class="trace g" d="M10 180 H110 L150 220 H300 L340 180 H510"/>
+<path class="trace b" d="M10 300 H220 L260 260 H400 L440 300 H510"/>
+<circle class="pad" cx="210" cy="110" r="7" stroke="var(--blue)"/><circle class="pad" cx="340" cy="180" r="7" stroke="var(--green)"/><circle class="pad" cx="260" cy="260" r="7" stroke="var(--blue)"/>
+</svg>
+<h1>Browse the archive.</h1>
+<p>Posts, comics, images and videos in one place. Choose a section to start.</p>
+</div></div>
+
+<section style="padding:48px 0;border-top:1px solid var(--line)"><div class="wrap">
+<h2 style="font-size:1.9rem;margin-bottom:12px">Sections</h2>
+<div class="proj">
+<a class="item" href="{% url 'post_list' %}"><i></i><div><h3>Posts</h3><p>The Reddit archive: images, videos and galleries.</p></div></a>
+<a class="item" href="{% url 'comic_list' %}"><i></i><div><h3>Comics</h3><p>Comic reader with title, tag and artist filters.</p></div></a>
+<a class="item" href="{% url 'image_forum_list' %}"><i></i><div><h3>Images</h3><p>Image archive, sortable by newest, score or at random.</p></div></a>
+<a class="item" href="{% url 'vidviewer' %}"><i></i><div><h3>Videos</h3><p>Video and media carousel.</p></div></a>
+</div></div></section>
+</main>
+{% include "viewer/partials/site_footer.html" %}
+</body>
+</html>

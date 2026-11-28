@@ -1,0 +1,949 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>Ride rankings | Tom Maud</title>
+
+    {% include "viewer/partials/site_head.html" %}
+
+    <style>
+        .intro{margin:14px 0 0;color:var(--muted);font-size:1.2rem;max-width:36em}
+        .lists{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;align-items:start}
+        .list-panel{min-width:0;padding:18px;background:var(--panel);border:1px solid var(--line);border-top:3px solid var(--blue);border-radius:6px}
+        .list-panel:nth-child(even){border-top-color:var(--green)}
+        .panel-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+        .panel-heading h2{font-size:1.3rem}
+        .item-count{color:var(--muted);font-size:.9rem;white-space:nowrap}
+        .search-wrap{margin-bottom:14px}
+        .list{height:500px;min-height:0;padding:8px;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-gutter:stable;border:1px dashed var(--line);border-radius:6px;background:var(--bg);transition:border-color .12s ease,background .12s ease}
+        .list.drag-over{border-color:var(--green);background:color-mix(in srgb,var(--green) 8%,var(--bg))}
+        .list-empty{padding:24px 12px;color:var(--muted);text-align:center}
+        .list-item{display:flex;align-items:center;gap:10px;margin:0 0 8px;padding:10px;border:1px solid var(--line);border-radius:6px;background:var(--panel);cursor:grab;user-select:none}
+        .list-item:last-child{margin-bottom:0}
+        .list-item:hover{border-color:var(--green)}
+        .list-item.dragging{opacity:.45;cursor:grabbing}
+        .list-item:focus-within{outline:2px solid var(--green);outline-offset:2px}
+        .drag-handle{flex:0 0 auto;color:var(--muted);font-size:1.1rem;cursor:grab}
+        .rank-number{display:inline-grid;place-items:center;flex:0 0 28px;width:28px;height:28px;border-radius:6px;background:var(--bg);border:1px solid var(--line);color:var(--green);font:700 .85rem "Bricolage Grotesque",sans-serif}
+        .item-copy{min-width:0;flex:1}
+        .item-name{display:block;overflow-wrap:anywhere;font-weight:500}
+        .item-detail{display:block;margin-top:2px;color:var(--muted);font-size:.82rem;overflow-wrap:anywhere}
+        .item-type{display:inline-block;margin-left:6px;padding:0 8px;border-radius:999px;background:var(--bg);border:1px solid var(--line);color:var(--muted);font-size:.7rem;font-weight:500;vertical-align:2px}
+        .item-controls{display:flex;flex:0 0 auto;gap:4px}
+        .item-controls button{display:inline-grid;place-items:center;min-width:32px;height:32px;padding:0 8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--text);font:inherit;font-size:.95rem;cursor:pointer}
+        .item-controls button:hover:not(:disabled){border-color:var(--green);color:var(--green)}
+        .item-controls button:disabled{opacity:.35;cursor:not-allowed}
+        .search-status{min-height:24px;margin:8px 2px 0;color:var(--muted);font-size:.85rem}
+        .form-actions{display:flex;justify-content:flex-end;gap:12px;margin-top:24px}
+        .help-text{margin:12px 0 0;color:var(--muted);font-size:.85rem}
+        .park-rides{margin:0 0 12px 24px;padding:12px;border-left:3px solid var(--blue);background:var(--panel);border-radius:0 6px 6px 0}
+        .park-rides h3{margin:12px 0 8px;font-size:.95rem}
+        .park-rides h3:first-child{margin-top:0}
+        .park-rides .list-item{margin-bottom:6px;background:var(--bg)}
+        .status-filter{display:flex;flex-wrap:wrap;align-items:center;gap:12px 12px;margin-bottom:20px;color:var(--muted)}
+        .status-switch{display:inline-flex;padding:3px;border:1px solid var(--line);border-radius:6px;background:var(--panel)}
+        .status-switch button{padding:6px 16px;border:0;border-radius:4px;background:transparent;color:var(--muted);font:500 .95rem "IBM Plex Sans",sans-serif;cursor:pointer}
+        .status-switch button:hover{color:var(--green)}
+        .status-switch button.active{background:var(--blue);color:#10151c}
+        @media (max-width:720px){.lists{grid-template-columns:1fr;gap:16px}.list-panel{padding:14px}}
+        @media (max-width:420px){.list-item{gap:7px;padding:8px}.item-controls button{min-width:29px;height:29px}.rank-number{flex-basis:25px;width:25px;height:25px}}
+    </style>
+</head>
+
+<body>
+{% include "viewer/partials/site_nav.html" with active="rankings" %}
+<main class="wrap">
+    <div class="page-head" style="padding-bottom:28px">
+        <h1>Ride rankings</h1>
+        <p class="intro">
+            Search the database for parks, coasters or dark rides, then drag items
+            into your ranked list. You can also use the arrow buttons to reorder items.
+        </p>
+    </div>
+
+<form id="rankingsForm" method="POST">
+    {% csrf_token %}
+
+    <input
+        type="hidden"
+        id="rankedItemsInput"
+        name="ranked_items"
+        value="[]"
+    >
+
+    <input
+        type="hidden"
+        id="unrankedItemsInput"
+        name="unranked_items"
+        value="[]"
+    >
+<div class="status-filter">
+    <span>Show:</span>
+
+    <div class="status-switch">
+        <button type="button" id="operatingFilter">
+            Operating
+        </button>
+        <button type="button" id="allFilter" class="active">
+            All
+        </button>
+    </div>
+
+    <span>Type:</span>
+
+    <div class="status-switch" id="typeSwitch">
+        <button type="button" data-type-filter="all" class="active">
+            All
+        </button>
+        <button type="button" data-type-filter="coaster">
+            Coasters
+        </button>
+        <button type="button" data-type-filter="dark_ride">
+            Dark rides
+        </button>
+    </div>
+</div>
+        <div class="lists">
+            <section class="list-panel" aria-labelledby="rankedHeading">
+                <div class="panel-heading">
+                    <h2 id="rankedHeading">Ranked</h2>
+                    <span class="item-count" id="rankedCount">0 items</span>
+                </div>
+
+                <div
+                        class="list"
+                        id="rankedList"
+                        data-list="ranked"
+                        aria-label="Ranked items"
+                >
+                    {% for item in ranked_items %}
+                    <article
+                            class="list-item"
+                            draggable="true"
+                            data-id="{{ item.id }}"
+                            data-type="{{ item.type }}"
+                            data-name="{{ item.name }}"
+                            data-detail="{{ item.detail }}"
+                            data-park="{{ item.park }}"
+                            data-status="{{ item.status }}"
+                    >
+                        <span class="drag-handle" aria-hidden="true">⠿</span>
+                        <span class="rank-number"></span>
+
+                        <span class="item-copy">
+                <span class="item-name">
+                    {{ item.name }}
+                    <span class="item-type">
+                        {{ item.type|cut:"_" }}
+                    </span>
+                </span>
+
+                {% if item.park or item.detail %}
+                    <span class="item-detail">
+                        {% if item.park %}{{ item.park }}{% if item.detail %} · {% endif %}{% endif %}{{ item.detail }}
+                    </span>
+                {% endif %}
+            </span>
+
+                        <span class="item-controls">
+                <button type="button" class="move-up"
+                        aria-label="Move item up" title="Move up">↑</button>
+                <button type="button" class="move-down"
+                        aria-label="Move item down" title="Move down">↓</button>
+                <button type="button" class="remove-item"
+                        aria-label="Remove from ranked list" title="Remove">×</button>
+            </span>
+                    </article>
+                    {% empty %}
+                    <p class="list-empty" data-empty-message>
+                        Search for something and add it to your ranked list.
+                    </p>
+                    {% endfor %}
+                </div>
+                <p class="help-text">Items at the top have the highest ranking.</p>
+            </section>
+
+            <section class="list-panel" aria-labelledby="unrankedHeading">
+                <div class="panel-heading">
+                    <h2 id="unrankedHeading">Unranked</h2>
+                    <span class="item-count" id="unrankedCount">0 items</span>
+                </div>
+
+                <div class="search-wrap">
+                    <label for="unrankedSearch">Search parks, coasters and dark rides</label>
+                    <input
+                        type="search"
+                        id="unrankedSearch"
+                        placeholder="Start typing a name..."
+                        autocomplete="off"
+                    >
+                </div>
+
+                <div
+                    class="list"
+                    id="unrankedList"
+                    data-list="unranked"
+                    aria-label="Unranked search results"
+                    aria-live="polite"
+                >
+                    <p class="list-empty" data-empty-message>
+                        Search the database to find items.
+                    </p>
+                </div>
+                <p class="search-status" id="searchStatus" role="status" aria-live="polite"></p>
+            </section>
+        </div>
+
+        <div class="form-actions">
+            <button type="button" class="btn" id="clearRankedButton">
+                Clear ranked list
+            </button>
+            <button type="submit" class="btn main">
+                Save rankings
+            </button>
+        </div>
+    </form>
+</main>
+{% include "viewer/partials/site_footer.html" %}
+
+<script>
+(() => {
+    "use strict";
+
+    const rankedList = document.getElementById("rankedList");
+    const unrankedList = document.getElementById("unrankedList");
+    const searchInput = document.getElementById("unrankedSearch");
+    const searchStatus = document.getElementById("searchStatus");
+    const rankedCount = document.getElementById("rankedCount");
+    const unrankedCount = document.getElementById("unrankedCount");
+    const rankedItemsInput = document.getElementById("rankedItemsInput");
+    const unrankedItemsInput = document.getElementById("unrankedItemsInput");
+    const rankingsForm = document.getElementById("rankingsForm");
+    const clearRankedButton = document.getElementById("clearRankedButton");
+
+    // This URL should match the name used in your Django urls.py.
+    const SEARCH_URL = "{% url 'database_search' %}";
+const operatingFilter = document.getElementById("operatingFilter");
+const allFilter = document.getElementById("allFilter");
+
+let showOperatingOnly = false;
+let typeFilter = "all"; // "all" | "coaster" | "dark_ride"
+
+    function createItemElement(record, inRankedList = false) {
+
+        const item = document.createElement("article");
+
+        item.className = "list-item";
+        item.draggable =
+            record.type === "coaster" ||
+            record.type === "dark_ride";
+
+        item.dataset.id = String(record.id ?? "");
+        item.dataset.type = String(record.type ?? "");
+        item.dataset.name = String(record.name ?? "");
+        item.dataset.detail = String(record.detail ?? "");
+        item.dataset.park = String(record.park ?? "");
+        item.dataset.status = String(
+            record.status ??
+            record.ParkStatus ??
+            record.CoasterStatus ??
+            record.DarkRideStatus ??
+            ""
+        );
+
+        // Drag handle
+        const handle = document.createElement("span");
+        handle.className = "drag-handle";
+        handle.textContent = "⠿";
+        handle.setAttribute("aria-hidden", "true");
+
+        // Ranking number
+        const number = document.createElement("span");
+        number.className = "rank-number";
+
+        // Item information
+        const copy = document.createElement("span");
+        copy.className = "item-copy";
+
+        const name = document.createElement("span");
+        name.className = "item-name";
+        name.textContent = record.name ?? "Unnamed item";
+
+        // Item type label
+        const type = document.createElement("span");
+        type.className = "item-type";
+        type.textContent = String(record.type ?? "").replaceAll("_", " ");
+
+        name.appendChild(type);
+        copy.appendChild(name);
+
+        // Additional information
+        const detailText = [record.park, record.detail]
+            .filter(Boolean)
+            .join(" · ");
+
+        if (detailText) {
+            const detail = document.createElement("span");
+            detail.className = "item-detail";
+            detail.textContent = detailText;
+            copy.appendChild(detail);
+        }
+
+        // Controls
+// Controls
+const controls = document.createElement("span");
+controls.className = "item-controls";
+
+// Parks are expandable categories, never ranked.
+if (record.type === "park") {
+
+    if (!inRankedList) {
+        const showRidesButton = document.createElement("button");
+
+        showRidesButton.type = "button";
+        showRidesButton.className = "show-rides";
+        showRidesButton.textContent = "Show rides";
+        showRidesButton.title = "Show rides at this park";
+
+        showRidesButton.setAttribute(
+            "aria-label",
+            `Show rides at ${record.name}`
+        );
+
+        controls.appendChild(showRidesButton);
+    }
+
+} else if (
+    record.type === "coaster" ||
+    record.type === "dark_ride"
+) {
+
+    // Up button
+    const upButton = document.createElement("button");
+    upButton.type = "button";
+    upButton.className = "move-up";
+    upButton.textContent = "↑";
+    upButton.title = "Move up";
+    upButton.setAttribute("aria-label", "Move item up");
+
+    // Down button
+    const downButton = document.createElement("button");
+    downButton.type = "button";
+    downButton.className = "move-down";
+    downButton.textContent = "↓";
+    downButton.title = "Move down";
+    downButton.setAttribute("aria-label", "Move item down");
+
+    // Add/remove button
+    const removeButton = document.createElement("button");
+    removeButton.type = "button";
+    removeButton.className = "remove-item";
+
+    removeButton.textContent = inRankedList ? "×" : "+";
+    removeButton.title = inRankedList
+        ? "Remove from ranked list"
+        : "Add to ranked list";
+
+    removeButton.setAttribute(
+        "aria-label",
+        inRankedList
+            ? "Remove from ranked list"
+            : "Add to ranked list"
+    );
+
+    controls.append(upButton, downButton, removeButton);
+}
+
+item.append(handle, number, copy, controls);
+
+return item;
+
+    }
+
+    let draggedItem = null;
+    let searchTimer = null;
+    let activeSearchController = null;
+    let latestSearchNumber = 0;
+
+    function getItems(list) {
+        return Array.from(list.querySelectorAll(".list-item"));
+    }
+
+    function itemKey(item) {
+        return `${item.dataset.type}:${item.dataset.id}`;
+    }
+
+
+    function addEmptyMessage(list, message) {
+        if (getItems(list).length === 0) {
+            const empty = document.createElement("p");
+            empty.className = "list-empty";
+            empty.dataset.emptyMessage = "";
+            empty.textContent = message;
+            list.appendChild(empty);
+        }
+    }
+
+    function removeEmptyMessage(list) {
+        list.querySelectorAll("[data-empty-message]").forEach(element => element.remove());
+    }
+
+    function updateList() {
+        const rankedItems = getItems(rankedList);
+        const unrankedItems = getItems(unrankedList);
+
+        // The type filter only hides rows. Every ranked item stays in the DOM,
+        // so reordering and saving always use the complete ranking.
+        rankedItems.forEach(item => {
+            item.hidden = typeFilter !== "all" && item.dataset.type !== typeFilter;
+        });
+        const visibleRanked = rankedItems.filter(item => !item.hidden);
+
+        rankedItems.forEach((item, index) => {
+            // Arrows and numbers only consider the rows you can currently see.
+            const visibleIndex = visibleRanked.indexOf(item);
+
+            const number = item.querySelector(".rank-number");
+            if (number) {
+                number.textContent = visibleIndex === -1 ? "" : String(visibleIndex + 1);
+            }
+
+            const up = item.querySelector(".move-up");
+            const down = item.querySelector(".move-down");
+            if (up) up.disabled = visibleIndex <= 0;
+            if (down) down.disabled = visibleIndex === -1 || visibleIndex === visibleRanked.length - 1;
+
+            const remove = item.querySelector(".remove-item");
+            if (remove) {
+                remove.textContent = "×";
+                remove.title = "Remove from ranked list";
+                remove.setAttribute("aria-label", "Remove from ranked list");
+            }
+        });
+
+        unrankedItems.forEach(item => {
+            const number = item.querySelector(".rank-number");
+            if (number) number.textContent = "";
+
+            const up = item.querySelector(".move-up");
+            const down = item.querySelector(".move-down");
+            if (up) up.disabled = true;
+            if (down) down.disabled = true;
+
+            const remove = item.querySelector(".remove-item");
+            if (remove) {
+                remove.textContent = "+";
+                remove.title = "Add to ranked list";
+                remove.setAttribute("aria-label", "Add to ranked list");
+            }
+        });
+
+        rankedCount.textContent = visibleRanked.length === rankedItems.length
+            ? `${rankedItems.length} item${rankedItems.length === 1 ? "" : "s"}`
+            : `${visibleRanked.length} of ${rankedItems.length} items`;
+        unrankedCount.textContent = `${unrankedItems.length} result${unrankedItems.length === 1 ? "" : "s"}`;
+
+        rankedItemsInput.value = JSON.stringify(
+                rankedItems
+                        .filter(item =>
+                                item.dataset.type === "coaster" ||
+                                item.dataset.type === "dark_ride"
+                        )
+                        .map(item => ({
+                            id: item.dataset.id,
+                            type: item.dataset.type,
+                            name: item.dataset.name
+                        }))
+        );
+
+        // Search results are only a temporary view. The database remains the
+        // source of all available unranked records.
+        unrankedItemsInput.value = JSON.stringify(unrankedItems.map(item => ({
+            id: item.dataset.id,
+            type: item.dataset.type,
+            name: item.dataset.name
+        })));
+
+        if (rankedItems.length === 0) {
+            addEmptyMessage(rankedList, "Search for something and add it to your ranked list.");
+        } else {
+            removeEmptyMessage(rankedList);
+        }
+
+        rankedList.querySelectorAll("[data-filter-message]").forEach(element => element.remove());
+        if (rankedItems.length > 0 && visibleRanked.length === 0) {
+            const note = document.createElement("p");
+            note.className = "list-empty";
+            note.dataset.filterMessage = "";
+            note.textContent = typeFilter === "coaster"
+                ? "No roller coasters in your ranked list."
+                : "No dark rides in your ranked list.";
+            rankedList.appendChild(note);
+        }
+
+        if (unrankedItems.length === 0) {
+            if (searchInput.value.trim().length >= 2) {
+                addEmptyMessage(unrankedList, "No matching results.");
+            } else {
+                addEmptyMessage(unrankedList, "Search the database to find items.");
+            }
+        } else {
+            removeEmptyMessage(unrankedList);
+        }
+    }
+
+    function insertAtDropPosition(list, dragged, pointerY) {
+        const otherItems = getItems(list).filter(item => item !== dragged && !item.hidden);
+
+        const nextItem = otherItems.find(item => {
+            const rect = item.getBoundingClientRect();
+            return pointerY < rect.top + rect.height / 2;
+        });
+
+        if (nextItem) {
+            list.insertBefore(dragged, nextItem);
+        } else {
+            list.appendChild(dragged);
+        }
+    }
+
+    function moveToRanked(item) {
+        if (
+                item.dataset.type !== "coaster" &&
+                item.dataset.type !== "dark_ride"
+        ) {
+            return;
+        }
+
+        const key = itemKey(item);
+
+        const alreadyRanked = getItems(rankedList).some(existing => itemKey(existing) === key);
+        if (alreadyRanked) {
+            item.remove();
+            updateList();
+            return;
+        }
+
+        removeEmptyMessage(rankedList);
+        rankedList.appendChild(item);
+        updateList();
+    }
+
+    function moveToUnranked(item) {
+        item.remove();
+        updateList();
+
+        // Refresh the current search so that the removed item can appear again.
+        if (searchInput.value.trim().length >= 2) {
+            performSearch(searchInput.value.trim());
+        }
+    }
+
+function getRecordStatus(record) {
+    return String(
+        record.status ??
+        record.ParkStatus ??
+        record.CoasterStatus ??
+        record.DarkRideStatus ??
+        ""
+    ).trim().toLowerCase();
+}
+
+
+    async function performSearch(term) {
+        const searchNumber = ++latestSearchNumber;
+
+        if (activeSearchController) {
+            activeSearchController.abort();
+        }
+
+        if (term.length < 2) {
+            unrankedList.replaceChildren();
+            addEmptyMessage(unrankedList, "Enter at least 2 characters to search.");
+            searchStatus.textContent = "";
+            updateList();
+            return;
+        }
+
+        activeSearchController = new AbortController();
+        searchStatus.textContent = "Searching...";
+
+        try {
+            const url = new URL(SEARCH_URL, window.location.origin);
+            url.searchParams.set("q", term);
+
+            const response = await fetch(url, {
+                method: "GET",
+                headers: { "X-Requested-With": "XMLHttpRequest" },
+                signal: activeSearchController.signal
+            });
+
+            if (!response.ok) {
+                throw new Error(`Search request failed (${response.status}).`);
+            }
+
+            const data = await response.json();
+
+            // Ignore a response if a newer search has already started.
+            if (searchNumber !== latestSearchNumber) return;
+
+            const results = Array.isArray(data) ? data : (data.results ?? []);
+            const rankedKeys = new Set(getItems(rankedList).map(itemKey));
+
+            unrankedList.replaceChildren();
+
+            let visibleResults = 0;
+
+            results.forEach(record => {
+                // Parks always stay visible so they can still be expanded.
+                if (
+                    typeFilter !== "all" &&
+                    record.type !== "park" &&
+                    record.type !== typeFilter
+                ) {
+                    return;
+                }
+                if (showOperatingOnly && getRecordStatus(record) !== "operating") {
+                    return;
+                }
+                if (record.id === undefined || record.id === null) return;
+                if (!record.type || !record.name) return;
+
+                const key = `${record.type}:${record.id}`;
+                if (rankedKeys.has(key)) return;
+
+                unrankedList.appendChild(createItemElement(record, false));
+                visibleResults++;
+            });
+
+            if (visibleResults === 0) {
+                addEmptyMessage(unrankedList, "No matching unranked results.");
+            }
+
+            searchStatus.textContent =
+                `${visibleResults} result${visibleResults === 1 ? "" : "s"} found`;
+            updateList();
+
+        } catch (error) {
+            if (error.name === "AbortError") return;
+
+            unrankedList.replaceChildren();
+            addEmptyMessage(unrankedList, "Could not load search results.");
+            searchStatus.textContent = error.message || "Search failed.";
+            updateList();
+        }
+    }
+
+    // Drag and drop handlers are attached to both lists.
+    [rankedList, unrankedList].forEach(list => {
+        list.addEventListener("dragstart", event => {
+const item = event.target.closest(".list-item");
+if (!item) return;
+
+// Parks cannot be dragged into rankings.
+if (
+    item.dataset.type !== "coaster" &&
+    item.dataset.type !== "dark_ride"
+) {
+    event.preventDefault();
+    return;
+}
+
+draggedItem = item;
+            item.classList.add("dragging");
+
+            event.dataTransfer.effectAllowed = "move";
+            event.dataTransfer.setData("text/plain", itemKey(item));
+        });
+
+        list.addEventListener("dragover", event => {
+            if (!draggedItem) return;
+
+            event.preventDefault();
+            event.dataTransfer.dropEffect = "move";
+            list.classList.add("drag-over");
+
+            insertAtDropPosition(list, draggedItem, event.clientY);
+        });
+
+        list.addEventListener("dragleave", event => {
+            if (!list.contains(event.relatedTarget)) {
+                list.classList.remove("drag-over");
+            }
+        });
+
+        list.addEventListener("drop", event => {
+            if (!draggedItem) return;
+
+            event.preventDefault();
+            list.classList.remove("drag-over");
+
+            if (list === rankedList) {
+                removeEmptyMessage(rankedList);
+            }
+
+            draggedItem.classList.remove("dragging");
+            draggedItem = null;
+            updateList();
+
+            if (list === unrankedList && searchInput.value.trim().length >= 2) {
+                // Keep the search results consistent with the ranked list.
+                performSearch(searchInput.value.trim());
+            }
+        });
+
+        list.addEventListener("dragend", () => {
+            if (draggedItem) draggedItem.classList.remove("dragging");
+            draggedItem = null;
+            document.querySelectorAll(".list.drag-over").forEach(element => {
+                element.classList.remove("drag-over");
+            });
+            updateList();
+        });
+    });
+
+    // Arrow and add/remove controls.
+    document.addEventListener("click", event => {
+        const button = event.target.closest("button");
+        if (!button) return;
+
+        const item = button.closest(".list-item");
+        if (!item) return;
+        if (button.classList.contains("show-rides")) {
+            toggleParkRides(item.dataset.id, item);
+            return;
+        }
+
+        if (button.classList.contains("move-up")) {
+            let previous = item.previousElementSibling;
+            while (previous && (!previous.classList.contains("list-item") || previous.hidden)) {
+                previous = previous.previousElementSibling;
+            }
+            if (previous) {
+                rankedList.insertBefore(item, previous);
+                updateList();
+            }
+        }
+
+        if (button.classList.contains("move-down")) {
+            let next = item.nextElementSibling;
+            while (next && (!next.classList.contains("list-item") || next.hidden)) {
+                next = next.nextElementSibling;
+            }
+            if (next) {
+                rankedList.insertBefore(next, item);
+                updateList();
+            }
+        }
+
+if (button.classList.contains("remove-item")) {
+    if (item.dataset.type === "park") {
+        return;
+    }
+
+    if (item.closest("#rankedList")) {
+        moveToUnranked(item);
+    } else {
+        moveToRanked(item);
+    }
+
+    // Refresh search so ranked rides disappear immediately.
+    if (searchInput.value.trim().length >= 2) {
+        performSearch(searchInput.value.trim());
+    }
+}
+    });
+function setStatusFilter(operatingOnly) {
+    showOperatingOnly = operatingOnly;
+
+    operatingFilter.classList.toggle("active", operatingOnly);
+    allFilter.classList.toggle("active", !operatingOnly);
+
+    if (searchInput.value.trim().length >= 2) {
+        performSearch(searchInput.value.trim());
+    }
+}
+
+operatingFilter.addEventListener("click", () => {
+    setStatusFilter(true);
+});
+
+allFilter.addEventListener("click", () => {
+    setStatusFilter(false);
+});
+
+const typeButtons = document.querySelectorAll("[data-type-filter]");
+
+typeButtons.forEach(button => {
+    button.addEventListener("click", () => {
+        typeFilter = button.dataset.typeFilter;
+
+        typeButtons.forEach(other => {
+            other.classList.toggle("active", other === button);
+        });
+
+        updateList();
+
+        if (searchInput.value.trim().length >= 2) {
+            performSearch(searchInput.value.trim());
+        }
+    });
+});
+
+    searchInput.addEventListener("input", () => {
+        clearTimeout(searchTimer);
+        const term = searchInput.value.trim();
+
+        searchTimer = setTimeout(() => performSearch(term), 250);
+    });
+
+    clearRankedButton.addEventListener("click", () => {
+        const items = getItems(rankedList);
+        if (items.length === 0) return;
+
+        if (!window.confirm("Remove all items from the ranked list?")) return;
+
+        rankedList.replaceChildren();
+        updateList();
+
+        if (searchInput.value.trim().length >= 2) {
+            performSearch(searchInput.value.trim());
+        }
+    });
+
+    rankingsForm.addEventListener("submit", () => {
+        updateList();
+    });
+
+    // Initialise counts and hidden form fields from the server-rendered list.
+    updateList();
+async function toggleParkRides(parkId, parkElement) {
+    const nextElement = parkElement.nextElementSibling;
+    if (parkElement.dataset.loadingRides === "true") {
+        return;
+    }
+
+    // Collapse if already expanded.
+    if (nextElement?.classList.contains("park-rides")) {
+        nextElement.remove();
+        return;
+    }
+
+    const container = document.createElement("div");
+    container.className = "park-rides";
+    container.textContent = "Loading rides...";
+
+    parkElement.dataset.loadingRides = "true";
+    parkElement.after(container);
+
+    try {
+        const response = await fetch(`/api/park-rides/${encodeURIComponent(parkId)}/`);
+
+        if (!response.ok) {
+            throw new Error("Could not load rides.");
+        }
+
+        const data = await response.json();
+        container.replaceChildren();
+
+        function addRideSection(title, rides, type, nameField, idField) {
+            if (typeFilter !== "all" && type !== typeFilter) return;
+
+            const statusField = type === "coaster"
+                    ? "CoasterStatus"
+                    : "DarkRideStatus";
+
+// Get all rides currently in the ranked list.
+const rankedKeys = new Set(
+    getItems(rankedList).map(itemKey)
+);
+
+// Remove rides that are already ranked.
+const unrankedRides = rides.filter(ride => {
+    const key = `${type}:${ride[idField]}`;
+    return !rankedKeys.has(key);
+});
+
+// Apply the operating-status filter afterwards.
+const visibleRides = showOperatingOnly
+    ? unrankedRides.filter(ride =>
+        String(ride[statusField] ?? "").trim().toLowerCase() === "operating"
+    )
+    : unrankedRides;
+
+            const heading = document.createElement("h3");
+            heading.textContent = `${title} (${visibleRides.length})`;
+            container.appendChild(heading);
+
+            if (visibleRides.length === 0) {
+                const empty = document.createElement("p");
+                empty.textContent = showOperatingOnly
+                        ? "No operating rides found."
+                        : "No rides found.";
+
+                container.appendChild(empty);
+                return;
+            }
+
+            visibleRides.forEach(ride => {
+                const detailParts = [];
+
+                if (ride[type === "coaster" ? "CoasterType" : "DarkRideType"]) {
+                    detailParts.push(
+                            ride[type === "coaster" ? "CoasterType" : "DarkRideType"]
+                    );
+                }
+
+                if (ride[statusField]) {
+                    detailParts.push(ride[statusField]);
+                }
+
+                const item = createItemElement({
+                    id: ride[idField],
+                    type: type,
+                    name: ride[nameField],
+                    park: parkElement.dataset.name,
+                    detail: detailParts.join(" · "),
+                    status: ride[statusField]
+                });
+
+                container.appendChild(item);
+            });
+        }
+
+        addRideSection(
+            "Roller Coasters",
+            data.coasters,
+            "coaster",
+            "CoasterName",
+            "CoasterURL"
+        );
+
+        addRideSection(
+            "Dark Rides",
+            data.dark_rides,
+            "dark_ride",
+            "DarkRideName",
+            "DarkRideURL"
+        );
+
+        if (data.coasters.length === 0 && data.dark_rides.length === 0) {
+            container.textContent = "No rides are currently recorded for this park.";
+        } else if (!container.hasChildNodes()) {
+            container.textContent = typeFilter === "coaster"
+                ? "No roller coasters recorded for this park."
+                : "No dark rides recorded for this park.";
+        }
+        parkElement.dataset.loadingRides = "false";
+
+    } catch (error) {
+        container.textContent = error.message;
+        parkElement.dataset.loadingRides = "false";
+    }
+}
+})();
+
+</script>
+</body>
+</html>

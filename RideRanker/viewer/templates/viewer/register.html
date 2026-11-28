@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Register | Tom Maud</title>
+{% include "viewer/partials/site_head.html" %}
+</head>
+<body>
+{% include "viewer/partials/site_nav.html" with active="login" %}
+<main class="wrap pp">
+  <h1>Create an account</h1>
+
+  {% if messages %}
+    {% for message in messages %}
+      <div class="notice">{{ message }}</div>
+    {% endfor %}
+  {% endif %}
+
+  <form method="POST" class="stack">
+    {% csrf_token %}
+
+    {{ form.as_p }}
+
+    <button type="submit" class="btn main">Register</button>
+  </form>
+
+  <p class="empty">Already have an account? <a href="{% url 'login' %}">Log in</a></p>
+  <p><a class="back" href="{% url 'index' %}">Return to site</a></p>
+</main>
+{% include "viewer/partials/site_footer.html" %}
+</body>
+</html>

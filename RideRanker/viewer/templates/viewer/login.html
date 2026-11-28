@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Log in | Tom Maud</title>
+{% include "viewer/partials/site_head.html" %}
+</head>
+<body>
+{% include "viewer/partials/site_nav.html" with active="login" %}
+<main class="wrap pp">
+  <h1>Log in</h1>
+
+  {% if messages %}
+    {% for message in messages %}
+      <div class="notice">{{ message }}</div>
+    {% endfor %}
+  {% endif %}
+
+  <form method="POST" class="stack">
+    {% csrf_token %}
+
+    <div>
+      <label for="username">Username</label>
+      <input type="text" name="username" id="username" autocomplete="username" required>
+    </div>
+
+    <div>
+      <label for="password">Password</label>
+      <input type="password" name="password" id="password" autocomplete="current-password" required>
+    </div>
+
+    <button type="submit" class="btn main">Log in</button>
+  </form>
+
+  <p class="empty">Don't have an account? <a href="{% url 'register' %}">Register</a></p>
+  <p><a class="back" href="{% url 'index' %}">Return to site</a></p>
+</main>
+{% include "viewer/partials/site_footer.html" %}
+</body>
+</html>
