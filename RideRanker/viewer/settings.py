@@ -14,12 +14,12 @@ SECRET_KEY = os.getenv("SECRET_KEY")
 DEBUG = False
 ALLOWED_HOSTS = [
     os.environ.get("RENDER_EXTERNAL_HOSTNAME", ""),
-    "tcmengineering.co.uk",
-    "www.tcmengineering.co.uk",
+    "rankingrides.com",
+    "www.rankingrides.com",
 ]
 CSRF_TRUSTED_ORIGINS = [
-    "https://tcmengineering.co.uk",
-    "https://www.tcmengineering.co.uk",
+    "https://rankingrides.com",
+    "https://www.rankingrides.com",
 ]
 
 INSTALLED_APPS = [
