@@ -7,6 +7,7 @@ urlpatterns = [
     path('', views.rideranking, name='index'),
     path('rideranking/', views.rideranking, name='rideranking'),
     path("rideranking/",views.rideranking, name="rideranking"),
+    path("rideranking/", views.rideranking, name="index"),
     path(
         "api/database-search/",
         views.database_search,
