@@ -44,9 +44,9 @@ class LegacyAccountBackend(ModelBackend):
             with connection.cursor() as cursor:
                 cursor.execute(
                     """
-                    SELECT AccountID, PasswordHash
-                    FROM Account
-                    WHERE Username = %s
+                    SELECT "AccountID", "PasswordHash"
+                    FROM public."Account"
+                    WHERE "Username" = %s
                     """,
                     [username]
                 )
@@ -90,9 +90,9 @@ class LegacyAccountBackend(ModelBackend):
         with connection.cursor() as cursor:
             cursor.execute(
                 """
-                SELECT PasswordHash
-                FROM Account
-                WHERE AccountID = %s
+                SELECT "PasswordHash"
+                FROM public."Account"
+                WHERE "AccountID" = %s
                 """,
                 [account_id]
             )
