@@ -4,8 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Log in | Tom Maud</title>
+{% include "viewer/partials/site_head.html" %}
 </head>
 <body>
+{% include "viewer/partials/site_nav.html" with active="login" %}
 <main class="wrap pp">
   <h1>Log in</h1>
 
@@ -32,6 +34,8 @@
   </form>
 
   <p class="empty">Don't have an account? <a href="{% url 'register' %}">Register</a></p>
+  <p><a class="back" href="{% url 'index' %}">Return to site</a></p>
 </main>
+{% include "viewer/partials/site_footer.html" %}
 </body>
 </html>

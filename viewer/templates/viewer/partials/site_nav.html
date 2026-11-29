@@ -1,8 +1,7 @@
 {% comment %} Usage: {% include "viewer/partials/site_nav.html" with active="projects" %}  (active: home|about|projects|contact|posts|comics|images|videos|frontvideospage|Adder|rideranking|account|login) {% endcomment %}
-<header class="nav"><div class="wrap{% if wide %} wide{% endif %}"><b><a href="{% url 'tcmengineering' %}">Tom Maud</a></b>
+<header class="nav"><div class="wrap{% if wide %} wide{% endif %}"><b><a href="{% url 'rideranking' %}">Tom Maud</a></b>
 <nav aria-label="Sections">
-<a href="{% url 'tcmengineering' %}"{% if active == 'home' %} aria-current="page"{% endif %}>Home</a>
+<a href="{% url 'rideranking' %}"{% if active == 'home' %} aria-current="page"{% endif %}>Home</a>
 <a href="{% url 'about' %}"{% if active == 'about' %} aria-current="page"{% endif %}>About</a>
-<a href="{% url 'project_list' %}"{% if active == 'projects' %} aria-current="page"{% endif %}>Projects</a>
 <a href="{% url 'contact' %}"{% if active == 'contact' %} aria-current="page"{% endif %}>Contact</a>
 </nav></div></header>
