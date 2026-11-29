@@ -438,31 +438,53 @@ def register(request):
         {'form': form}
     )
 
+import logging
+
+logger = logging.getLogger(__name__)
+
 
 def login_view(request):
+    logger.info("LOGIN VIEW: entered, method=%s", request.method)
+
     if request.user.is_authenticated:
+        logger.info("LOGIN VIEW: already authenticated")
         return redirect('index')
 
     if request.method == 'POST':
         username = request.POST.get('username', '').strip()
         password = request.POST.get('password', '')
 
+        logger.info("LOGIN VIEW: attempting authentication")
+
         from django.contrib.auth import authenticate
 
-        user = authenticate(
-            request,
-            username=username,
-            password=password
-        )
+        try:
+            user = authenticate(
+                request,
+                username=username,
+                password=password
+            )
+            logger.info(
+                "LOGIN VIEW: authentication completed, user_found=%s",
+                user is not None
+            )
+        except Exception:
+            logger.exception("LOGIN VIEW: AUTHENTICATION FAILED")
+            raise
 
         if user is not None:
-            login(request, user)
+            try:
+                login(request, user)
+                logger.info("LOGIN VIEW: session login completed")
+            except Exception:
+                logger.exception("LOGIN VIEW: SESSION LOGIN FAILED")
+                raise
+
             return redirect('index')
 
         messages.error(request, 'Invalid username or password.')
 
     return render(request, 'viewer/login.html')
-
 
 def logout_view(request):
     if request.method == 'POST':
