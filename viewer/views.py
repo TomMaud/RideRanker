@@ -38,7 +38,7 @@ from .ParkSearch import search_parks,search_coasters,search_dark_rides, get_park
 from datetime import datetime, timezone as dt_timezone
 from urllib.parse import urlparse
 
-from Ridesupdater import carryoutupdate
+from .Ridesupdater import carryoutupdate
 
 PAGE_SIZE = 24
 COUNT_CACHE_SECONDS = 300
