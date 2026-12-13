@@ -109,7 +109,7 @@ def createDatabaseandTables():
     
 
     try:
-        connection.execute("""
+        connection.cursor().execute("""
             CREATE TABLE IF NOT EXISTS Park (
                 ParkID       INTEGER PRIMARY KEY,
                 ParkName     TEXT NOT NULL,
@@ -123,7 +123,7 @@ def createDatabaseandTables():
             )
         """)
 
-        connection.execute("""
+        connection.cursor().execute("""
             CREATE TABLE IF NOT EXISTS Coaster (
                 CoasterURL    TEXT PRIMARY KEY,
                 CoasterName   TEXT NOT NULL,
@@ -138,7 +138,7 @@ def createDatabaseandTables():
             )
         """)
 
-        connection.execute("""
+        connection.cursor().execute("""
             CREATE TABLE IF NOT EXISTS DarkRide (
                 DarkRideURL    TEXT PRIMARY KEY,
                 DarkRideName   TEXT NOT NULL,
@@ -171,7 +171,7 @@ def AddRCDBPark(Name, location, Status, RCDBURL, ParkOpened, ParkClosed):
     
 
     try:
-        row = connection.execute(
+        row = connection.cursor().execute(
             "SELECT ParkID FROM Park WHERE RCDBURL = ?",
             (RCDBURL,)
         ).fetchone()
@@ -179,7 +179,7 @@ def AddRCDBPark(Name, location, Status, RCDBURL, ParkOpened, ParkClosed):
         if row:
             return row[0]
 
-        cursor = connection.execute("""
+        cursor = connection.cursor().execute("""
             INSERT INTO Park (
                 ParkName, ParkLocation, ParkStatus, RCDBURL,
                 DRDBURL, Operator, ParkOpened, ParkClosed
@@ -213,7 +213,7 @@ def AddDRDB(Name, location, Status, DRDBURL,
     
 
     try:
-        row = connection.execute(
+        row = connection.cursor().execute(
             "SELECT ParkID FROM Park WHERE DRDBURL = ?",
             (DRDBURL,)
         ).fetchone()
@@ -221,7 +221,7 @@ def AddDRDB(Name, location, Status, DRDBURL,
         if row:
             return row[0]
 
-        cursor = connection.execute("""
+        cursor = connection.cursor().execute("""
             INSERT INTO Park (
                 ParkName, ParkLocation, ParkStatus, RCDBURL,
                 DRDBURL, Operator, ParkOpened, ParkClosed
@@ -250,7 +250,7 @@ def updateDRDBPark(DRDBURL, Operator, ParkID):
     
 
     try:
-        connection.execute(
+        connection.cursor().execute(
             "UPDATE Park SET DRDBURL = ?, Operator = ? WHERE ParkID = ?",
             (DRDBURL, Operator, ParkID)
         )
@@ -268,7 +268,7 @@ def addCoaster(URL, Name, Opened, Closed, Design, Type, Status, ParkID):
     
 
     try:
-        connection.execute("""
+        connection.cursor().execute("""
             INSERT INTO Coaster (
                 CoasterURL, CoasterName, CoasterOpened, CoasterClosed,
                 CoasterDesign, CoasterType, CoasterStatus,
@@ -305,7 +305,7 @@ def addDarkRide(URL, Name, Type, Opened, Closed, Status, ParkID):
     
 
     try:
-        connection.execute("""
+        connection.cursor().execute("""
             INSERT INTO DarkRide (
                 DarkRideURL,
                 DarkRideName,
@@ -714,7 +714,7 @@ def darkridepage(page):
         
 
         try:
-            row = connection.execute(
+            row = connection.cursor().execute(
                 "SELECT ParkID FROM Park WHERE DRDBURL = ?",
                 (park_url,)
             ).fetchone()
@@ -730,7 +730,7 @@ def darkridepage(page):
             
 
             try:
-                row = connection.execute(
+                row = connection.cursor().execute(
                     "SELECT ParkID FROM Park WHERE DRDBURL = ?",
                     (park_url,)
                 ).fetchone()
@@ -935,7 +935,7 @@ def coasterspage(page):
                 
 
                 try:
-                    row = connection.execute(
+                    row = connection.cursor().execute(
                         "SELECT ParkID FROM Park WHERE RCDBURL = ?",
                         (park_url,)
                     ).fetchone()
