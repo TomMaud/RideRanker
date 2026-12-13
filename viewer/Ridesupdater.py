@@ -1072,8 +1072,12 @@ def carryoutupdate():
     # To update RCDB coaster and park data as well, uncomment and configure
     # the loops below. These are deliberately not run by the DRDB updater.
     #
-    for page in range(0, 550):
-         coasterspage(page)
+    for page in range(1, 550):
+        try:
+            coasterspage(page)
+        except:pass
 
     for page in range(0, 550):
+        try:
          parkspage(page)
+        except:pass
