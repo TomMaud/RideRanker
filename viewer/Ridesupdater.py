@@ -19,7 +19,7 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-db = os.getenv("db")
+from django.db import connection
 
 DRDB_BASE = "https://darkridedatabase.com/"
 RCDB_BASE = "https://rcdb.com"
@@ -48,18 +48,6 @@ requests_session.headers.update({
 # ---------------------------------------------------------------------------
 # General helpers
 # ---------------------------------------------------------------------------
-
-def get_connection():
-    if not db:
-        raise RuntimeError(
-            "The 'db' environment variable is not set. "
-            "Check that your .env file contains db= followed by the database path."
-        )
-
-    conn = sqlite3.connect(db, timeout=30)
-    conn.execute("PRAGMA foreign_keys = ON")
-    return conn
-
 
 def normalise_drdb_url(url):
     """
@@ -118,10 +106,10 @@ def get_year_from_time_cell(cell):
 # ---------------------------------------------------------------------------
 
 def createDatabaseandTables():
-    conn = get_connection()
+    
 
     try:
-        conn.execute("""
+        connection.execute("""
             CREATE TABLE IF NOT EXISTS Park (
                 ParkID       INTEGER PRIMARY KEY,
                 ParkName     TEXT NOT NULL,
@@ -135,7 +123,7 @@ def createDatabaseandTables():
             )
         """)
 
-        conn.execute("""
+        connection.execute("""
             CREATE TABLE IF NOT EXISTS Coaster (
                 CoasterURL    TEXT PRIMARY KEY,
                 CoasterName   TEXT NOT NULL,
@@ -150,7 +138,7 @@ def createDatabaseandTables():
             )
         """)
 
-        conn.execute("""
+        connection.execute("""
             CREATE TABLE IF NOT EXISTS DarkRide (
                 DarkRideURL    TEXT PRIMARY KEY,
                 DarkRideName   TEXT NOT NULL,
@@ -163,10 +151,10 @@ def createDatabaseandTables():
             )
         """)
 
-        conn.commit()
+        connection.commit()
 
     finally:
-        conn.close()
+        connection.close()
 
 
 # ---------------------------------------------------------------------------
@@ -180,10 +168,10 @@ def AddRCDBPark(Name, location, Status, RCDBURL, ParkOpened, ParkClosed):
     SQLite generates ParkID. This avoids reusing IDs after restarting the
     scraper and accidentally replacing existing parks.
     """
-    conn = get_connection()
+    
 
     try:
-        row = conn.execute(
+        row = connection.execute(
             "SELECT ParkID FROM Park WHERE RCDBURL = ?",
             (RCDBURL,)
         ).fetchone()
@@ -191,7 +179,7 @@ def AddRCDBPark(Name, location, Status, RCDBURL, ParkOpened, ParkClosed):
         if row:
             return row[0]
 
-        cursor = conn.execute("""
+        cursor = connection.execute("""
             INSERT INTO Park (
                 ParkName, ParkLocation, ParkStatus, RCDBURL,
                 DRDBURL, Operator, ParkOpened, ParkClosed
@@ -206,11 +194,11 @@ def AddRCDBPark(Name, location, Status, RCDBURL, ParkOpened, ParkClosed):
             ParkClosed
         ))
 
-        conn.commit()
+        connection.commit()
         return cursor.lastrowid
 
     finally:
-        conn.close()
+        connection.close()
 
 
 def AddDRDB(Name, location, Status, DRDBURL,
@@ -222,10 +210,10 @@ def AddDRDB(Name, location, Status, DRDBURL,
     """
     DRDBURL = normalise_drdb_url(DRDBURL)
 
-    conn = get_connection()
+    
 
     try:
-        row = conn.execute(
+        row = connection.execute(
             "SELECT ParkID FROM Park WHERE DRDBURL = ?",
             (DRDBURL,)
         ).fetchone()
@@ -233,7 +221,7 @@ def AddDRDB(Name, location, Status, DRDBURL,
         if row:
             return row[0]
 
-        cursor = conn.execute("""
+        cursor = connection.execute("""
             INSERT INTO Park (
                 ParkName, ParkLocation, ParkStatus, RCDBURL,
                 DRDBURL, Operator, ParkOpened, ParkClosed
@@ -249,27 +237,27 @@ def AddDRDB(Name, location, Status, DRDBURL,
             ParkClosed
         ))
 
-        conn.commit()
+        connection.commit()
         return cursor.lastrowid
 
     finally:
-        conn.close()
+        connection.close()
 
 
 def updateDRDBPark(DRDBURL, Operator, ParkID):
     DRDBURL = normalise_drdb_url(DRDBURL)
 
-    conn = get_connection()
+    
 
     try:
-        conn.execute(
+        connection.execute(
             "UPDATE Park SET DRDBURL = ?, Operator = ? WHERE ParkID = ?",
             (DRDBURL, Operator, ParkID)
         )
-        conn.commit()
+        connection.commit()
 
     finally:
-        conn.close()
+        connection.close()
 
 
 # ---------------------------------------------------------------------------
@@ -277,10 +265,10 @@ def updateDRDBPark(DRDBURL, Operator, ParkID):
 # ---------------------------------------------------------------------------
 
 def addCoaster(URL, Name, Opened, Closed, Design, Type, Status, ParkID):
-    conn = get_connection()
+    
 
     try:
-        conn.execute("""
+        connection.execute("""
             INSERT INTO Coaster (
                 CoasterURL, CoasterName, CoasterOpened, CoasterClosed,
                 CoasterDesign, CoasterType, CoasterStatus,
@@ -299,10 +287,10 @@ def addCoaster(URL, Name, Opened, Closed, Design, Type, Status, ParkID):
             URL, Name, Opened, Closed, Design, Type, Status, ParkID
         ))
 
-        conn.commit()
+        connection.commit()
 
     finally:
-        conn.close()
+        connection.close()
 
 
 def addDarkRide(URL, Name, Type, Opened, Closed, Status, ParkID):
@@ -314,10 +302,10 @@ def addDarkRide(URL, Name, Type, Opened, Closed, Status, ParkID):
     """
     URL = normalise_drdb_url(URL)
 
-    conn = get_connection()
+    
 
     try:
-        conn.execute("""
+        connection.execute("""
             INSERT INTO DarkRide (
                 DarkRideURL,
                 DarkRideName,
@@ -345,10 +333,10 @@ def addDarkRide(URL, Name, Type, Opened, Closed, Status, ParkID):
             ParkID
         ))
 
-        conn.commit()
+        connection.commit()
 
     finally:
-        conn.close()
+        connection.close()
 
 
 # ---------------------------------------------------------------------------
@@ -723,15 +711,15 @@ def darkridepage(page):
             urljoin(page, park_object["href"])
         )
 
-        conn = get_connection()
+        
 
         try:
-            row = conn.execute(
+            row = connection.execute(
                 "SELECT ParkID FROM Park WHERE DRDBURL = ?",
                 (park_url,)
             ).fetchone()
         finally:
-            conn.close()
+            connection.close()
 
         # If the park is not registered, scrape its page and try again.
         if row is None:
@@ -739,15 +727,15 @@ def darkridepage(page):
 
             darkrideparkpage(park_url)
 
-            conn = get_connection()
+            
 
             try:
-                row = conn.execute(
+                row = connection.execute(
                     "SELECT ParkID FROM Park WHERE DRDBURL = ?",
                     (park_url,)
                 ).fetchone()
             finally:
-                conn.close()
+                connection.close()
 
         if row is None:
             print(
@@ -944,15 +932,15 @@ def coasterspage(page):
                 opened, closed = get_year_from_time_cell(cells[6]) \
                     if len(cells) > 6 else (None, None)
 
-                conn = get_connection()
+                
 
                 try:
-                    row = conn.execute(
+                    row = connection.execute(
                         "SELECT ParkID FROM Park WHERE RCDBURL = ?",
                         (park_url,)
                     ).fetchone()
                 finally:
-                    conn.close()
+                    connection.close()
 
                 if row is None:
                     continue
@@ -1079,22 +1067,13 @@ def update_dark_rides():
 # Script entry point
 # ---------------------------------------------------------------------------
 
-if __name__ == "__main__":
-    createDatabaseandTables()
-    conn = sqlite3.connect(db)
-    row = conn.execute(
-        "SELECT DarkRideURL FROM DarkRide WHERE DarkRideType = ?",
-        ("Rollercoaster",)
-    ).fetchall()
-    for item in row:
-        conn.execute("DELETE FROM DarkRide WHERE DarkRideURL = ?", (item[0],))
-    conn.commit()
-    conn.close()
+def carryoutupdate():
+    update_dark_rides()
     # To update RCDB coaster and park data as well, uncomment and configure
     # the loops below. These are deliberately not run by the DRDB updater.
     #
-    # for page in range(0, YOUR_COASTER_PAGE_COUNT):
-    #     coasterspage(page)
-    #
-    # for page in range(0, YOUR_PARK_PAGE_COUNT):
-    #     parkspage(page)
+    for page in range(0, 550):
+         coasterspage(page)
+
+    for page in range(0, 550):
+         parkspage(page)

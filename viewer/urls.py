@@ -6,6 +6,7 @@ urlpatterns = [
     path("contact/", views.contact, name="contact"),
     path('', views.rideranking, name='index'),
     path('rideranking/', views.rideranking, name='rideranking'),
+    path('update',views.update, name='update'),
     path(
         "api/database-search/",
         views.database_search,

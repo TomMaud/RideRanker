@@ -38,6 +38,8 @@ from .ParkSearch import search_parks,search_coasters,search_dark_rides, get_park
 from datetime import datetime, timezone as dt_timezone
 from urllib.parse import urlparse
 
+from Ridesupdater import carryoutupdate
+
 PAGE_SIZE = 24
 COUNT_CACHE_SECONDS = 300
 
@@ -441,6 +443,11 @@ def register(request):
 import logging
 
 logger = logging.getLogger(__name__)
+
+
+def update(request):
+    carryoutupdate()
+    return redirect('index')
 
 
 def login_view(request):
